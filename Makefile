@@ -35,7 +35,7 @@ ROOT_HELPER := $(OUTDIR)/cve-2026-43499-root
 # rt_mutex_waiter, KCFI/PXN-safe data-only route).
 # ---------------------------------------------------------------------------
 sixone-targets := stallion-BD6A.251031.001.A4 stallion-CP1A.260305.018 stallion-CP2A.260805.005 raven-CP2A.260705.006 oriole-CP2A.260705.006 bluejay-CP1A.260405.005 bluejay-CP2A.260705.006 shiba-CP2A.260705.006 husky-CP2A.260705.006 tokay-CP2A.260705.006 tokay-AD1A.240905.004 komodo-CP2A.260705.006 tegu-CP2A.260705.006 lynx-CP2A.260705.006 panther-CP2A.260705.006 panther-BP2A.250705.008 cheetah-CP2A.260705.006 comet-CP2A.260705.006 akita-CP2A.260805.005 caiman-CP2A.260705.006 tangorpro-BP1A.250405.007 tangorpro-CP2A.260705.006 felix-CP2A.260605.012
-sixtwelve-targets := grizzly-CD1A.260618.001.C2 cubs-CD1A.260618.001.C2 kodiak-CD1A.260618.001.C2 yogi-CD1A.260618.001.C3
+sixtwelve-targets := cubs-CD1A.260714.001.A9 cubs-CD1A.261005.003 grizzly-CD1A.260618.001.C2 cubs-CD1A.260618.001.C2 kodiak-CD1A.260618.001.C2 yogi-CD1A.260618.001.C3
 ifneq ($(filter $(TARGET),$(sixone-targets)),)
 SLIDE_SRC := src/61/slide61.c
 APP_PRELOAD_SRCS := \
@@ -117,6 +117,8 @@ clean:
 # Convenience targets for common Pixel models
 pixel11:
 	$(MAKE) TARGET=cubs-CD1A.260618.001.C2
+	$(MAKE) TARGET=cubs-CD1A.260714.001.A9
+	$(MAKE) TARGET=cubs-CD1A.261005.003
 
 pixel11pro:
 	$(MAKE) TARGET=grizzly-CD1A.260618.001.C2
