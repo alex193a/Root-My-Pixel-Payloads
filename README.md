@@ -4,7 +4,7 @@ Native exploit payloads for Google Pixel devices.
 
 ## Available targets
 
-The `src/targets/` directory contains **52 target definitions** ported from
+The `src/targets/` directory contains **54 target definitions** ported from
 the [IonStack](https://github.com/NebuSec/CyberMeowfia) project, covering
 multiple Pixel devices and firmware versions (CP1A through CP2A).
 
@@ -40,7 +40,7 @@ make TARGET=mustang-CP2A.260705.006
 
 # Or use convenience targets
 make pixel11         # cubs: every supported build (see main README matrix)
-make pixel11pro      # grizzly-CD1A.260618.001.C2
+make pixel11pro      # grizzly: every supported build (see main README matrix)
 make pixel11proxl    # kodiak-CD1A.260618.001.C2
 make pixel11profold  # yogi-CD1A.260618.001.C3
 make pixel10a        # stallion: every supported build (see main README matrix)
