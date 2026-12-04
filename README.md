@@ -4,7 +4,7 @@ Native exploit payloads for Google Pixel devices.
 
 ## Available targets
 
-The `src/targets/` directory contains **161 target definitions** ported from
+The `src/targets/` directory contains **167 target definitions** ported from
 the [IonStack](https://github.com/NebuSec/CyberMeowfia) project, covering
 multiple Pixel devices and firmware versions (CP1A through CP2A).
 
