@@ -519,6 +519,12 @@ void do_tcp_fake_lock_route(void) {
           (env_flag("MAIN_TCP_PAYLOAD", MAIN_TCP_PAYLOAD_DEFAULT) ||
            env_flag("MAIN_TCP_TASK_SLIDE_INIT", 0)) ?
           SLIDE_INIT_TASK : text_addr(INIT_TASK);
+      // Pinpoint the stage if a reboot lands mid-sweep: without this line a
+      // panic during a page refresh looks like the run simply stopped after
+      // the previous page's "cfi misses=N refresh".
+      pr_info("main tcp page refresh ok page_attempt=%d base=%016zx "
+              "fake_lock=%016zx fake_w0=%016zx fake_fops=%016zx\n",
+              page_attempt, page_base, fake_lock, fake_w0, fake_fops);
     }
 
     for (int i = 1; i <= route_attempts; i++) {

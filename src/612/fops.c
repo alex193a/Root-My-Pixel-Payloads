@@ -149,6 +149,11 @@ void do_pselect_fake_lock_route(void) {
                    route_attempt, page_base, fake_lock);
         break;
       }
+      // Pinpoint the stage if a reboot lands mid-sweep: without this line a
+      // panic during a page refresh looks like the run simply stopped after
+      // the previous route attempt.
+      pr_info("pselect page refresh ok attempt=%d base=%016zx lock=%016zx\n",
+              route_attempt, page_base, fake_lock);
     }
 
     int pipefd[2];
