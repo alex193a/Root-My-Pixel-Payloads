@@ -22,6 +22,7 @@
 #include <sys/wait.h>
 #include <termios.h>
 #include <unistd.h>
+#include "result.h"
 
 #define BOOTSTRAP_SOCK_PATH "/data/local/tmp/temp_su.sock"
 #define HOLD_READY_SOCKET "cve43499_roothold"
@@ -1012,10 +1013,97 @@ static int payload_runner_main(int argc, char **argv) {
   _exit(0);
 }
 
+static int log_has_result_line(const char *path) {
+  FILE *f = fopen(path, "re");
+  if (!f) {
+    return 0;
+  }
+  char line[1024];
+  int found = 0;
+  while (fgets(line, sizeof(line), f)) {
+    if (strstr(line, RMP_RESULT_PREFIX)) {
+      found = 1;
+      break;
+    }
+  }
+  fclose(f);
+  return found;
+}
+
+/*
+ * Standalone exploit payloads (for example the CVE-2026-98260 timer payload)
+ * are static PIE executables rather than dlopen-able constructors. Run them in
+ * a child with stdout/stderr redirected to the exploit log, preserving the
+ * same environment contract as --run-payload.
+ */
+static int standalone_runner_main(int argc, char **argv) {
+  if (argc != 5) {
+    return 2;
+  }
+  const char *payload = argv[2];
+  const char *helper = argv[3];
+  const char *log_path = argv[4];
+
+  pid_t pid = fork();
+  if (pid < 0) {
+    return errno ? errno : EAGAIN;
+  }
+  if (pid == 0) {
+    setsid();
+    adjust_oom_score();
+    if (prctl(PR_SET_PDEATHSIG, SIGKILL) != 0 || getppid() == 1) {
+      _exit(errno ? errno : ESRCH);
+    }
+    int log_fd = open(log_path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+    if (log_fd < 0 || dup2(log_fd, STDOUT_FILENO) < 0 ||
+        dup2(log_fd, STDERR_FILENO) < 0) {
+      _exit(errno ? errno : EIO);
+    }
+    if (log_fd > STDERR_FILENO) {
+      close(log_fd);
+    }
+    if (setenv("CVE43499_ROOT_HELPER", helper, 1) != 0) {
+      _exit(errno ? errno : EIO);
+    }
+    dprintf(STDERR_FILENO, "[app] running standalone payload=%s\n", payload);
+    execl(payload, payload, "--install", (char *)NULL);
+    dprintf(STDERR_FILENO, "[app] standalone exec failed: %s\n", strerror(errno));
+    _exit(ENOEXEC);
+  }
+
+  int status = 0;
+  while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {
+  }
+  int code = 1;
+  if (WIFEXITED(status)) {
+    code = WEXITSTATUS(status);
+  } else if (WIFSIGNALED(status)) {
+    code = 128 + WTERMSIG(status);
+  }
+  if (!log_has_result_line(log_path)) {
+    int ok = code == 0;
+    int fd = open(log_path, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0600);
+    if (fd >= 0) {
+      dprintf(fd,
+              RMP_RESULT_PREFIX
+              " run_id=%d-1 success=%d retryable=%d reason=%s stage=%s"
+              " attempts=1 cleanup=%s\n",
+              (int)getpid(), ok ? 1 : 0, ok ? 0 : 1,
+              ok ? RMP_REASON_OK : RMP_REASON_CFI_STAGE_FAILED,
+              ok ? "done" : "exploit", ok ? "complete" : "not_needed");
+      close(fd);
+    }
+  }
+  return code;
+}
+
 int main(int argc, char **argv) {
   signal(SIGPIPE, SIG_IGN);
   if (argc >= 2 && strcmp(argv[1], "--run-payload") == 0) {
     return payload_runner_main(argc, argv);
+  }
+  if (argc >= 2 && strcmp(argv[1], "--run-standalone") == 0) {
+    return standalone_runner_main(argc, argv);
   }
   if (argc >= 2 && strcmp(argv[1], "--daemon") == 0) {
     return daemon_main();

@@ -90,7 +90,7 @@ release: $(APP_RELEASE)
 $(OUTDIR):
 	mkdir -p $@
 
-$(ROOT_HELPER): src/su_daemon.c | $(OUTDIR)
+$(ROOT_HELPER): src/su_daemon.c src/result.h | $(OUTDIR)
 	$(TARGET_CC) -fPIE -pie -O2 -g0 -Wall -Wextra $< -ldl -o $@
 
 $(APP_PRELOAD): $(APP_PRELOAD_SRCS) $(TARGET_HEADER) src/offset.h $(COMMON_DEPS) | $(OUTDIR)
@@ -113,6 +113,46 @@ info:
 
 clean:
 	rm -rf $(OUTDIR)
+
+# ---------------------------------------------------------------------------
+# CVE-2026-98260 standalone payloads (Pixel 8/9/10/11 families).
+# These are static PIE executables, not dlopen() constructors.  They talk to
+# the helper through --run-standalone and install the embedded su daemon from
+# the worker's root context.
+# ---------------------------------------------------------------------------
+PIXEL_TIMER_OUT := build/98260
+PIXEL_TIMER_COMMON_DEPS := src/98260/timer.c src/98260/pixel_main.inc \
+  src/98260/rmp_embedded_su.inc src/98260/result.h src/98260/offsets.h \
+  src/98260/offsets_pixel9.h src/98260/offsets_pixel10.h \
+  src/98260/offsets_pixel11.h src/98260/offsets_stallion.h
+PIXEL_TIMER_CFLAGS := -O2 -std=gnu11 -static -Wall -Wextra \
+  -Wno-unused-parameter -ffunction-sections -fdata-sections \
+  -Wl,--gc-sections -Isrc/98260 -Isrc
+
+$(PIXEL_TIMER_OUT)/libtimer_husky.so: $(PIXEL_TIMER_COMMON_DEPS) | $(PIXEL_TIMER_OUT)
+	$(TARGET_CC) $(PIXEL_TIMER_CFLAGS) src/98260/timer.c -o $@
+
+$(PIXEL_TIMER_OUT)/libtimer_pixel9.so: $(PIXEL_TIMER_COMMON_DEPS) | $(PIXEL_TIMER_OUT)
+	$(TARGET_CC) -DPIXEL_PROFILE_PIXEL9 $(PIXEL_TIMER_CFLAGS) src/98260/timer.c -o $@
+
+$(PIXEL_TIMER_OUT)/libtimer_stallion.so: $(PIXEL_TIMER_COMMON_DEPS) | $(PIXEL_TIMER_OUT)
+	$(TARGET_CC) -DPIXEL_PROFILE_STALLION $(PIXEL_TIMER_CFLAGS) src/98260/timer.c -o $@
+
+$(PIXEL_TIMER_OUT)/libtimer_pixel10.so: $(PIXEL_TIMER_COMMON_DEPS) | $(PIXEL_TIMER_OUT)
+	$(TARGET_CC) -DPIXEL_PROFILE_PIXEL10 $(PIXEL_TIMER_CFLAGS) src/98260/timer.c -o $@
+
+$(PIXEL_TIMER_OUT)/libtimer_pixel11.so: $(PIXEL_TIMER_COMMON_DEPS) | $(PIXEL_TIMER_OUT)
+	$(TARGET_CC) -DPIXEL_PROFILE_PIXEL11 $(PIXEL_TIMER_CFLAGS) src/98260/timer.c -o $@
+
+$(PIXEL_TIMER_OUT):
+	mkdir -p $@
+
+.PHONY: pixel-timer-98260
+pixel-timer-98260: $(PIXEL_TIMER_OUT)/libtimer_husky.so \
+  $(PIXEL_TIMER_OUT)/libtimer_pixel9.so \
+  $(PIXEL_TIMER_OUT)/libtimer_stallion.so \
+  $(PIXEL_TIMER_OUT)/libtimer_pixel10.so \
+  $(PIXEL_TIMER_OUT)/libtimer_pixel11.so
 
 # Convenience targets for common Pixel models
 pixel11:
